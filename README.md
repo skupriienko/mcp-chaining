@@ -1,6 +1,6 @@
 # MCP Chaining (Autonomous FSM Sub-Loop & Tool Mesh)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python: 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/skupriienko/mcp-chaining/actions/workflows/ci.yml/badge.svg)](https://github.com/skupriienko/mcp-chaining/actions)
 [![AI Tools: Kilo | Claude | Cursor | Windsurf](https://img.shields.io/badge/AI%20Tools-Kilo%20%7C%20Claude%20%7C%20Cursor%20%7C%20Windsurf-blueviolet.svg)](#-native-ai-tools--kilo--kilocode-integration)
@@ -147,10 +147,10 @@ from mcp_chaining import PortableToolGraph, FSMSequenceRunner
 # Query tool mesh
 graph = PortableToolGraph()
 friends = graph.get_friends("context-mode/ctx_execute")
-print(f"Complements: {[f['id'] for f in friends]}")
+print(f"Complements: {[f['target_tool'] for f in friends]}")
 
 # Execute autonomous FSM sub-loop
-runner = FSMSequenceRunner(graph=graph)
+runner = FSMSequenceRunner()
 result = runner.run_subloop("Audit dependencies for security vulnerabilities")
 print(result["synthesis"])
 ```
@@ -175,4 +175,4 @@ MCP Chaining out-of-the-box configures all major AI coding assistants and agent 
 
 ## 📄 License
 
-Distributed under the [MIT License](LICENSE).
+Distributed under the [Apache-2.0 License](LICENSE). See [NOTICE](NOTICE).

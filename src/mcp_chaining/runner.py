@@ -128,7 +128,7 @@ class FSMSequenceRunner:
 
         start_time = time.time()
         step_logs = []
-        payload = {"query": query}
+        payload: dict[str, Any] = {"query": query}
 
         filament = ToolFilamentThread(
             tools_pipeline=sequence_info["tools_pipeline"],
@@ -197,6 +197,11 @@ class FSMSequenceRunner:
             "filament_thread": filament.to_dict(),
             "synthesis": synthesis,
         }
+
+    def run_subloop(self, query: str, intent: str = "investigation") -> dict[str, Any]:
+        """Generate sequence and execute sub-loop in one call."""
+        seq = self.generate_fuzz_sequence(intent=intent)
+        return self.execute_chain(query, seq)
 
     def _run_tool(self, tool_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         return {

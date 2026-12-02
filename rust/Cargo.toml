@@ -1,0 +1,19 @@
+[package]
+name = "mcp-chaining-rs"
+version = "1.2.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Zero-dependency pure-safe-Rust graph routing, BM25/trigram tool ranking, and SYN-TEX signal kernel for mcp-chaining"
+
+[lib]
+name = "mcp_chaining_rs"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "mcp-chaining-rs"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

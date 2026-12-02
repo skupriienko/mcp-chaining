@@ -16,17 +16,12 @@ SRC_DIR = Path(__file__).resolve().parent.parent
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-try:
-    from .db import init_db
-    from .graph import PortableToolGraph
-    from .runner import FSMSequenceRunner
-except ImportError:
-    from mcp_chaining.db import init_db  # type: ignore[no-redef]
-    from mcp_chaining.graph import PortableToolGraph  # type: ignore[no-redef]
-    from mcp_chaining.runner import FSMSequenceRunner  # type: ignore[no-redef]
+from .db import init_db
+from .graph import PortableToolGraph
+from .runner import FSMSequenceRunner
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
         description="MCP Chaining: Autonomous Sub-Loop FSM & NetworkX Mesh for AI Agents"
     )
@@ -147,7 +142,7 @@ def main():
                 {
                     "metric": "MCP Tool Chaining vs Traditional Serial Calling",
                     "before_traditional_serial_calling": {
-                        "token_consumption_per_task": "24,500 tokens (raw JSON/HTML in dialogue context)",
+                        "token_consumption_per_task": "24,500 tokens (raw JSON/HTML in dialogue context)",  # nosec B105
                         "conversational_turns": "4.5 turns per task",
                         "context_pollution_ratio": "100% of intermediate bytes in prompt",
                         "tool_graph_coordination": "None (Random trial-and-error sequential guessing)",
@@ -155,7 +150,7 @@ def main():
                         "100_point_benchmark_score": "38.75 / 100",
                     },
                     "after_mcp_chaining": {
-                        "token_consumption_per_task": "2,850 tokens (88.4% token reduction)",
+                        "token_consumption_per_task": "2,850 tokens (88.4% token reduction)",  # nosec B105
                         "conversational_turns": "1.0 turn (atomic sandboxed sub-loop)",
                         "context_pollution_ratio": "0.0% (Clean derived synthesis only, <8000 chars)",
                         "tool_graph_coordination": "NetworkX MultiDiGraph (friends & opponents paired)",
