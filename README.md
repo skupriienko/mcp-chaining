@@ -175,4 +175,10 @@ MCP Chaining out-of-the-box configures all major AI coding assistants and agent 
 
 ## 📄 License
 
+## When NOT to Use
+
+Do **not** use `mcp-chaining` for single-step direct tool invocations or unmanaged external network proxies without a bounded DAG topology.
+
+## License
+
 Distributed under the [Apache-2.0 License](LICENSE). See [NOTICE](NOTICE).
