@@ -13,6 +13,8 @@ from mcp_chaining.filament import (
 from mcp_chaining.graph import PortableToolGraph
 from mcp_chaining.runner import FSMSequenceRunner
 
+__version__ = "1.2.1"
+
 __all__ = [
     "BranchKind",
     "FSMSequenceRunner",
@@ -23,6 +25,7 @@ __all__ = [
     "PortableToolGraph",
     "SynTexFormatter",
     "ToolFilamentThread",
+    "__version__",
     "get_db_path",
     "init_db",
 ]

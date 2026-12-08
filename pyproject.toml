@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-chaining"
-version = "1.2.0"
-description = "Autonomous FSM Sub-Loop Tool Chaining & NetworkX Mesh for AI Agents (Python + Pure-Safe-Rust)"
+version = "1.2.1"
+description = "Eliminates context rot and trial-and-error tool guessing by chaining MCP servers, CLIs, and scripts through an FSM sub-loop, SQLite FTS5 + NetworkX tool mesh, and a pure-safe-Rust graph/BM25 worker."
 readme = "README.md"
 authors = [
+    { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
+]
+maintainers = [
     { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
 ]
 license = "Apache-2.0"

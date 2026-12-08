@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 with secondary CalVer release tracking (`YYYY.MM.DD.N`).
 
+## [1.2.1] - 2026-12-08
+
+### Added
+- Technical specification in `docs/spec.md` covering FSM sub-loop, SQLite/NetworkX mesh, CLI, and binary-framed Rust worker ops.
+- Exported `__version__ = "1.2.1"` from `mcp_chaining`.
+
+### Changed
+- Updated `pyproject.toml` metadata, `README.md` architecture reference, version badge, and maintainer section, and synchronized `1.2.1` across Python and Rust manifests.
+
 ## [1.1.0] - 2026-11-03 (CalVer: 2026.11.03.1)
 
 ### Changed
