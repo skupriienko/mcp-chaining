@@ -13,7 +13,7 @@ from mcp_chaining.filament import (
 from mcp_chaining.graph import PortableToolGraph
 from mcp_chaining.runner import FSMSequenceRunner
 
-__version__ = "1.2.1"
+__version__ = "1.2.2"
 
 __all__ = [
     "BranchKind",
