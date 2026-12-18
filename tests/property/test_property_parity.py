@@ -32,9 +32,15 @@ def test_bfs_parity_property(edges: list[tuple[str, str]]) -> None:
 
 
 @given(
-    query=st.text(alphabet=st.characters(codec="ascii", categories=("L", "N", "Zs")), min_size=1, max_size=30),
+    query=st.text(
+        alphabet=st.characters(codec="ascii", categories=("L", "N", "Zs")), min_size=1, max_size=30
+    ),
     texts=st.lists(
-        st.text(alphabet=st.characters(codec="ascii", categories=("L", "N", "Zs")), min_size=0, max_size=40),
+        st.text(
+            alphabet=st.characters(codec="ascii", categories=("L", "N", "Zs")),
+            min_size=0,
+            max_size=40,
+        ),
         min_size=1,
         max_size=6,
     ),

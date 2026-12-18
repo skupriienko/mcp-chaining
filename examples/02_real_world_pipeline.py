@@ -27,7 +27,9 @@ def main() -> None:
     ranked = rank_tools("CVE security vulnerability scan", tools, top_k=2)
     print("Top ranked:", [r["doc_id"] for r in ranked])
 
-    signal = format_syntex_signal(["sequentialthinking", "query-docs"], "ctx_execute", ["osvScanner", "ctx_search"])
+    signal = format_syntex_signal(
+        ["sequentialthinking", "query-docs"], "ctx_execute", ["osvScanner", "ctx_search"]
+    )
     print("Signal:", signal)
 
 

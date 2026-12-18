@@ -29,4 +29,7 @@ def test_mutation_rank_tools_ordering() -> None:
 
 def test_mutation_syntex_signal_exact() -> None:
     sig = format_syntex_signal_py(["p2", "p1"], "cur", ["f1", "f2"], ctx_pct=-88)
-    assert sig == "[SYN-TEX::FILAMENT] ⟲[-2:p2] ⟲[-1:p1] ⤑ ●[0:cur]◈ ⤑ ◎[+1:f1] > ◎[+2:f2] ∷ OK ∅[-88% ctx]"
+    assert (
+        sig
+        == "[SYN-TEX::FILAMENT] ⟲[-2:p2] ⟲[-1:p1] ⤑ ●[0:cur]◈ ⤑ ◎[+1:f1] > ◎[+2:f2] ∷ OK ∅[-88% ctx]"
+    )

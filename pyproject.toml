@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-chaining"
-version = "1.2.2"
+version = "1.2.3"
 description = "Eliminates context rot and trial-and-error tool guessing by chaining MCP servers, CLIs, and scripts through an FSM sub-loop, SQLite FTS5 + NetworkX tool mesh, and a pure-safe-Rust graph/BM25 worker."
 readme = "README.md"
 authors = [
@@ -51,6 +51,7 @@ dev = [
     "build>=1.2.0",
     "twine>=5.0.0",
     "pre-commit>=3.6.0",
+    "hypothesis>=6.100.0",
 ]
 
 [project.urls]

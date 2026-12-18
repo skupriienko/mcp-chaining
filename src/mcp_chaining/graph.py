@@ -63,7 +63,9 @@ class SimpleMultiDiGraph:
         if node_for_adding not in self._adj:
             self._adj[node_for_adding] = []
 
-    def add_edge(self, u_for_edge: str, v_for_edge: str, key: str | None = None, **attr: Any) -> None:
+    def add_edge(
+        self, u_for_edge: str, v_for_edge: str, key: str | None = None, **attr: Any
+    ) -> None:
         if u_for_edge not in self._nodes:
             self.add_node(u_for_edge)
         if v_for_edge not in self._nodes:

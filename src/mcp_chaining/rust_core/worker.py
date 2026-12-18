@@ -103,7 +103,9 @@ class _RustWorkerClient:
                 if proc is None or proc.stdin is None or proc.stdout is None:
                     raise RuntimeError("mcp-chaining-rs binary not available")
                 try:
-                    frame = _HEADER.pack(op, len(payload)) + payload if payload else _HEADER.pack(op, 0)
+                    frame = (
+                        _HEADER.pack(op, len(payload)) + payload if payload else _HEADER.pack(op, 0)
+                    )
                     proc.stdin.write(frame)
                     status, resp_len = _HEADER.unpack(_read_exact(proc.stdout, 5))
                     resp = _read_exact(proc.stdout, resp_len) if resp_len else b""
