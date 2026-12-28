@@ -81,12 +81,13 @@ pip install -e ".[graph]" --no-build-isolation --no-deps
 
 ## Competitive Comparison Matrix
 
-| Capability | `mcp-chaining` | `FastMCP` | `LangGraph` | `Semantic Kernel` |
-| :--- | :---: | :---: | :---: | :---: |
-| SQLite FTS5 + NetworkX tool mesh | Yes | No | No | No |
-| Explicit `COMPLEMENTS`/`OPPOSES`/`PIPES_TO` edges | Yes | No | No | No |
-| Built-in FSM sub-loop with SYN-TEX signals | Yes | No | Manual | Manual |
-| Pure-Safe-Rust worker + Python fallback | Yes | No | No | No |
+| Capability | `mcp-chaining` | `MetaMCP` | `ToolHive` | `FastMCP` | `LangGraph` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| SQLite FTS5 + NetworkX tool mesh | Yes | No | Semantic search | No | No |
+| Explicit `COMPLEMENTS`/`OPPOSES`/`PIPES_TO` edges | Yes | No | No | No | No |
+| Built-in FSM sub-loop with SYN-TEX signals | Yes | No | No | No | Manual |
+| Pure-Safe-Rust worker (`forbid(unsafe)`) + fallback | Yes | No | Go/K8s | No | No |
+| Zero runtime Python dependencies (`dependencies = []`) | Yes | Docker/Node | Go/K8s | Moderate | Heavy |
 
 ## When NOT to Use
 

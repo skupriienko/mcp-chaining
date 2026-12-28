@@ -1,95 +1,113 @@
-# Architecture — mcp-chaining
+# Architecture: mcp-chaining
 
-## Overview
+This document specifies the internal architecture, SQLite FTS5 + NetworkX tool mesh, FSM sub-loop runner, binary-framed Pure Safe Rust worker (`mcp-chaining-rs`), and AIAG-VDA FMEA for `mcp-chaining` (`v1.2.3`).
 
-`mcp-chaining` is structured as a modular, locally verifiable oss repository following strict separation between data ingestion/parsing, deterministic core logic, and output serialization/reporting.
+---
 
-## System Pipeline
+## 1. Architectural Overview
+
+`mcp-chaining` is a **zero-runtime-dependency Python (`>=3.11`) MCP chaining and tool-mesh engine** (`dependencies = []`, optional `graph = ["networkx>=3.0"]`) accelerated by a Pure Safe Rust (`#![forbid(unsafe_code)]`) worker (`mcp-chaining-rs`). It replaces trial-and-error tool guessing and raw JSON/HTML context dumps with typed relational routing (`COMPLEMENTS`, `OPPOSES`, `PIPES_TO`) and a deterministic 5-stage FSM sub-loop.
+
+---
+
+## 2. End-to-End Tool-Mesh & FSM Pipeline
 
 ```text
-+--------------------+     +-----------------------+     +----------------------+
-|   Inputs / Specs   | --> |   Core Logic / Parse  | --> |  Verified Outputs    |
-| (files, args, API) |     | (deterministic rules) |     | (JSON, CSV, CLI/MCP) |
-+--------------------+     +-----------------------+     +----------------------+
-                                       |
-                                       v
-                           +-----------------------+
-                           |  Validation & Guards  |
-                           | (bounds, schema, SHA) |
-                           +-----------------------+
+  +----------------------------+     +----------------------------+
+  | Query / Intent             | --> | cli.py (mcp-chain)         |
+  | (init/summary/friends/run) |     | src/mcp_chaining/cli.py    |
+  +----------------------------+     +----------------------------+
+                                                  |
+                                                  v
+                                     +----------------------------+
+                                     | PortableToolGraph          |
+                                     | (db.py SQLite FTS5 +       |
+                                     |  graph.py NetworkX edges)  |
+                                     | COMPLEMENTS/OPPOSES/PIPES  |
+                                     +----------------------------+
+                                                  |
+                          +-----------------------+-----------------------+
+                          v                                               v
+          +-------------------------------+               +-------------------------------+
+          | mcp-chaining-rs (binary IPC)  |               | rust_core/fallback.py         |
+          |  op=1: bfs_shortest_path      |               | (1:1 pure-Python parity)      |
+          |  op=2: rank_tools (BM25+3g)   |               |                               |
+          |  op=3: format_syntex_signal   |               |                               |
+          +-------------------------------+               +-------------------------------+
+                          |                                               |
+                          +-----------------------+-----------------------+
+                                                  v
+                                     +----------------------------+
+                                     | FSMSequenceRunner          |
+                                     | (runner.py + filament.py)  |
+                                     | REASONING -> DOCS ->       |
+                                     | COMPUTE -> GATE -> SYNTH   |
+                                     +----------------------------+
 ```
 
-## Module Responsibilities
+---
 
-| Layer | Responsibility | Failure Boundary |
+## 3. Core Module Responsibilities (`src/mcp_chaining/`)
+
+| Module | Key Symbols / Responsibility |
+| :--- | :--- |
+| `src/mcp_chaining/db.py` | SQLite FTS5 persistence for tool catalog, metadata indexing, and fast lexical lookup with zero external database servers. |
+| `src/mcp_chaining/graph.py` | `PortableToolGraph`, `get_friends()`: manages `COMPLEMENTS`, `OPPOSES`, and `PIPES_TO` directed edges with optional `networkx` integration. |
+| `src/mcp_chaining/runner.py` | `FSMSequenceRunner`, `run_subloop()`: executes the deterministic `REASONING -> DOCS -> COMPUTE -> GATE -> SYNTHESIS` sub-loop. |
+| `src/mcp_chaining/filament.py` | Compact SYN-TEX sliding-window signal formatting preventing raw JSON/HTML context dumps. |
+| `src/mcp_chaining/cli.py` | `mcp-chain` CLI entrypoint (`init`, `summary`, `friends`, `opponents`, `run`, `benchmark`). |
+| `src/mcp_chaining/rust_core/worker.py` | Binary-framed stdio bridge to `mcp-chaining-rs` (`op=1` BFS, `op=2` BM25+trigram Jaccard, `op=3` SYN-TEX). |
+| `src/mcp_chaining/rust_core/fallback.py` | Pure-Python 1:1 parity fallback when `mcp-chaining-rs` is absent. |
+
+---
+
+## 4. Binary-Framed Rust Worker Protocol (`mcp-chaining-rs`)
+
+`mcp-chaining-rs` compiles under `#![forbid(unsafe_code)]` with zero external crates and exposes three deterministic operations over a persistent binary-framed stdio pipe:
+
+1. **`op=1` (`bfs_shortest_path`):** Finds the shortest executable tool chain across `PIPES_TO` edges without recursive call-stack overflow.
+2. **`op=2` (`rank_tools`):** Hybrid BM25 + character-trigram Jaccard scoring for robust lexical tool discovery across typos and partial names.
+3. **`op=3` (`format_syntex_signal`):** Formats compact, bounded SYN-TEX handoff signals so downstream LLM steps never ingest raw tool dumps.
+
+---
+
+## 5. Security & Reliability Invariants
+
+- **Zero external DB daemon:** SQLite FTS5 runs entirely in-process on local files.
+- **Fail-closed fallback:** Absence of `mcp-chaining-rs` transparently routes to `rust_core/fallback.py` with identical rankings and paths.
+- **Bounded context exposure:** FSM sub-loop stages emit compact SYN-TEX signals rather than forwarding raw JSON/HTML payloads verbatim.
+
+---
+
+## 6. AIAG-VDA Failure Mode & Effects Analysis (FMEA)
+
+| Failure Mode | Potential Effect | Root Cause | Severity | Mitigation | Verification |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Context rot from raw dumps | Truncated/hallucinated LLM step | Forwarding raw JSON/HTML | High | SYN-TEX signal compaction (`op=3`) | Runner unit tests |
+| Wrong tool selection | Failed multi-step chain | Naive name match only | Medium | Hybrid BM25 + trigram Jaccard (`op=2`) | Ranking tests |
+| Missing `networkx` extra | Import crash | Optional extra absent | Medium | Graceful stdlib-only graph path | Zero-dep install test |
+| Missing Rust worker | Higher latency | Release binary unbuilt | Low | Automatic `rust_core/fallback.py` parity | Fallback test |
+| Opposing tools chained | Contradictory side effects | Unchecked `OPPOSES` edge | High | Explicit `OPPOSES` topology check | Graph tests |
+| Disconnected tool path | Unreachable target step | Missing `PIPES_TO` edge | Medium | `bfs_shortest_path` (`op=1`) returns explicit miss | BFS tests |
+
+---
+
+## 7. Exit Codes & Integration
+
+| Exit Code | Meaning | Action |
 | :--- | :--- | :--- |
-| Input / Parser | Reads local files, CLI flags, or structured payloads | Fails closed on malformed input or missing paths |
-| Core Engine | Applies deterministic domain logic and invariants | Pure functions; no silent exception swallowing |
-| Output / Export | Formats UTF-8 CSV, Markdown, JSON, or MCP responses | Atomic writes and deterministic ordering |
-| Verification | Automated tests and offline quickstart fixtures | CI-reproducible with zero external credentials |
+| `0` | Tool mesh query or FSM sub-loop succeeded | Consume compact synthesis output |
+| `1` | Graph lookup miss or sub-loop gate failure | Inspect returned JSON diagnostics |
+| `2` | Invalid CLI flag or malformed invocation | Check `mcp-chain --help` |
 
-## Data Flow & Design Principles
+---
 
-- **Offline-First:** Core functionality executes locally without requiring live third-party services.
-- **Clean Boundaries:** Parsing, computation, and I/O remain decoupled for straightforward unit testing.
-- **Explicit Errors:** Invalid inputs raise descriptive exceptions rather than silently producing corrupted output.
-- **Minimal Dependencies:** Relies on standard library primitives and well-maintained ecosystem packages.
-- **Documentation Sync:** Architecture diagrams and CLI/API tables stay aligned with repository entry points.
+## 8. Related Documentation
 
-## Runtime Guarantees & Verification
+- [README](../README.md) — overview, quickstart, CLI/API, and competitive matrix
+- [Competitive Research](COMPETITIVE_RESEARCH.md) — comparison vs MetaMCP, ToolHive, FastMCP, and LangGraph
 
-- **Determinism:** All core algorithms avoid hidden mutable global state and produce reproducible outputs given identical inputs and seeds.
-- **Safety Boundaries:** Input parsing enforces explicit bounds and sanitizes untrusted strings before rendering or persistence.
-- **Rust–Python Parity:** Where a `rust/` crate is present (`#![forbid(unsafe_code)]`), Python fallback modules preserve 1:1 behavioral parity.
-- **Zero Lock-In:** Local CLI execution requires no hosted SaaS backend, telemetry callback, or external API key.
-- **Testing:** Run `pytest -q` (and `cargo test --manifest-path rust/Cargo.toml` when Rust is present) before releasing changes.
+## 9. Maintenance & Re-Evaluation Cadence
 
-## Operational Runbook
-
-1. Install dependencies in an isolated virtual environment (`uv venv && uv pip install -e .`).
-2. Run the smoke test / quickstart example to confirm local environment integrity.
-3. Execute automated checks and inspect exit codes (`0` = pass, non-zero = actionable failure).
-4. Review diffs before tagging a release or updating documentation cross-links.
-
-## Failure Modes & Effects Analysis (AIAG-VDA FMEA)
-
-| ID | Failure Mode | Effect | S | O | D | Action Priority | Mitigation |
-| :--- | :--- | :--- | :-: | :-: | :-: | :-: | :--- |
-| F-01 | Malformed or unexpected input format | Parse error or incorrect output | 7 | 4 | 2 | Medium | Validate schema/inputs up front; fail closed |
-| F-02 | Missing optional runtime dependency | Feature unavailable at runtime | 5 | 4 | 2 | Low | Guard optional imports and provide clear install hint |
-| F-03 | Upstream markup or spec drift | Selector or contract mismatch | 6 | 4 | 3 | Medium | Pin offline test fixtures and surface explicit errors |
-| F-04 | Unbounded resource usage on large input | High latency or memory spike | 6 | 3 | 2 | Low | Enforce explicit timeouts and input size caps |
-| F-05 | Silent exception or partial write | Corrupted output artifact | 8 | 2 | 2 | Low | Propagate errors and avoid partial overwrite |
-
-## Extension Points
-
-- Add new fixture-backed tests under `tests/` whenever introducing parser or engine rules.
-- Keep examples under `examples/` runnable offline so users can verify behavior in under 30 seconds.
-- Document breaking interface changes in `CHANGELOG.md` and update `README.md` Quickstart snippets.
-
-## See Also
-
-- [README](../README.md)
-- [Competitive Research](COMPETITIVE_RESEARCH.md)
-
-## Security & Reliability Checklist
-
-- Validate all external inputs (paths, CLI flags, XML/HTML payloads, JSON frames) before processing.
-- Reject untrusted path traversal segments and avoid dynamic code evaluation (`eval`/`exec`).
-- Pin explicit timeouts on any optional network operations (`<= 15` seconds by default).
-- Enforce deterministic sorting when emitting CSV, JSON, or Markdown artifacts to prevent noisy diffs.
-- Never embed credentials, tokens, or personal data in fixtures, logs, or committed configuration files.
-
-## Troubleshooting Matrix
-
-| Symptom | Likely Cause | Resolution |
-| :--- | :--- | :--- |
-| ImportError on optional dependency | Extra not installed in active venv | Install optional extra or run pure-stdlib fallback |
-| Unexpected empty output | Input file empty or format mismatch | Run bundled quickstart fixture to verify parser |
-| Test failure after local edit | Behavior drift or broken contract | Inspect `pytest -q` traceback and restore invariant |
-| Slow execution on large file | Unbounded input or missing Rust build | Build optional Rust core or split large batch |
-
-## Changelog & Versioning Guidance
-
-- Follow Semantic Versioning (`MAJOR.MINOR.PATCH`) for CLI flags, public Python APIs, and output schemas.
-- Document every breaking change in `CHANGELOG.md` before tagging a release.
+- Review protocol alignment against the official MCP specification (`2025-11-25`) on every minor release.
+- Re-verify `rust_core/fallback.py` parity whenever `op=1..3` wire framing changes.
